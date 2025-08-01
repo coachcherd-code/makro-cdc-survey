@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makro CDC - แอปประเมินภาวะผู้นำ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+        }
+        #app-container {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            margin-top: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .rating-input {
+            appearance: none;
+            width: 2.5rem;
+            height: 2.5rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease-in-out;
+            background-color: #f8fafc;
+        }
+        .rating-input:hover {
+            transform: scale(1.1);
+            border-color: #7dd3fc;
+        }
+        .rating-input:checked {
+            background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+            border-color: #0ea5e9;
+            transform: scale(1.1);
+            box-shadow: 0 4px 14px 0 rgba(14, 165, 233, 0.39);
+        }
+        .rating-input:checked::after {
+            content: '✔';
+            color: white;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.25rem;
+            font-weight: bold;
+        }
+        .rating-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+        .rating-label span {
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            font-weight: 500;
+            color: #475569;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px 0 rgba(14, 165, 233, 0.2);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px 0 rgba(14, 165, 233, 0.3);
+        }
+        .card {
+            background-color: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+        .gemini-loader {
+            width: 50px;
+            aspect-ratio: 1;
+            display: grid;
+        }
+        .gemini-loader:before,
+        .gemini-loader:after {
+            content: "";
+            grid-area: 1/1;
+            --c:no-repeat linear-gradient(#0ea5e9 0 0);
+            background: var(--c),var(--c),var(--c),var(--c),var(--c);
+            background-size: 16px 16px;
+            animation: g1 1.5s infinite;
+        }
+        .gemini-loader:after {
+            margin: 0;
+            transform: scale(-1);
+            animation-delay: -0.2s;
+        }
+        @keyframes g1 {
+          0%,100% {background-position: 0% 50%, 50% 50%, 50% 50%,50% 50%,50% 0%}
+          20%      {background-position: 0% 50%, 50% 50%, 50% 50%,50% 50%,50% 50%}
+          40%      {background-position: 0% 50%, 50% 50%, 50% 50%,100% 50%,50% 50%}
+          60%      {background-position: 0% 50%, 50% 50%, 50% 100%,100% 50%,50% 50%}
+          80%      {background-position: 0% 50%, 50% 0%, 50% 100%,100% 50%,50% 50%}
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <div id="app-container" class="max-w-lg mx-auto min-h-screen">
+
+        <!-- ===== Page 1: Select Evaluatee Screen ===== -->
+        <div id="welcome-page" class="p-6 flex flex-col min-h-screen">
+            <div class="text-center pt-8">
+                <div class="w-20 h-20 mx-auto bg-sky-100 rounded-full flex items-center justify-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sky-500"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m12 14 4-2-4-2-4 2 4 2z"></path><path d="M12 14v4"></path><path d="m8 12 4 2"></path><path d="m16 12-4 2"></path></svg>
+                </div>
+                <h1 class="text-4xl font-bold"><span class="text-red-600">Makro</span> <span class="text-slate-900">CDC</span></h1>
+                <p class="text-slate-500 mt-4 mb-6">กรุณาเลือกบุคคลที่ต้องการประเมิน</p>
+            </div>
+             <div class="mb-4">
+                <label for="department-filter" class="block text-sm font-medium text-slate-700">เลือกแผนก:</label>
+                <select id="department-filter" class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"></select>
+            </div>
+            <div id="evaluatee-list-container" class="flex-grow space-y-3">
+                <!-- Evaluatee list will be loaded here -->
+            </div>
+            <div id="auth-loading" class="mt-4 text-center text-sm text-slate-500">
+                <svg class="animate-spin h-6 w-6 text-sky-500 mx-auto mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                <p>กำลังโหลดรายชื่อ...</p>
+            </div>
+            <button id="view-dashboard-btn" class="mt-6 w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-xl transition">
+                สำหรับผู้บริหาร
+            </button>
+        </div>
+
+        <!-- ===== Page 2: Assessment Screen ===== -->
+        <div id="assessment-page" class="p-6 hidden">
+             <button class="text-sky-500 hover:text-sky-700 text-sm mb-4" id="back-to-welcome-btn">&larr; กลับไปหน้ารายชื่อ</button>
+            <div class="flex items-center justify-between mb-6">
+                 <h2 class="text-xl font-bold text-slate-900">กำลังประเมิน: <br><span id="evaluating-name" class="text-sky-600"></span></h2>
+                 <div id="progress-indicator" class="text-sm font-medium bg-sky-100 text-sky-700 py-1 px-3 rounded-full"></div>
+            </div>
+            <div id="questions-container" class="space-y-4"></div>
+            <button id="next-to-comments-btn" class="mt-8 w-full btn-primary text-white font-bold py-3 px-4 rounded-xl shadow-md">ถัดไป</button>
+        </div>
+
+        <!-- ===== Page 3: Open-ended Questions ===== -->
+        <div id="open-ended-page" class="p-6 hidden">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6">ส่วนที่ 2: ความคิดเห็นเพิ่มเติม</h2>
+            <div class="space-y-6">
+                <div><label for="strength_comment" class="block text-md font-medium text-slate-700 mb-2">สิ่งที่ท่านชื่นชมในตัวหัวหน้างานมากที่สุดคืออะไร?</label><textarea id="strength_comment" rows="4" class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm p-3"></textarea></div>
+                <div><label for="improvement_comment" class="block text-md font-medium text-slate-700 mb-2">หากมีสิ่งหนึ่งที่ท่านอยากให้หัวหน้างานปรับปรุงหรือพัฒนาเพิ่มเติม คืออะไร?</label><textarea id="improvement_comment" rows="4" class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm p-3"></textarea></div>
+                <div><label for="general_comment" class="block text-md font-medium text-slate-700 mb-2">ข้อเสนอแนะอื่นๆ เพื่อให้ทีมของเราทำงานร่วมกันได้ดียิ่งขึ้น</label><textarea id="general_comment" rows="4" class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm p-3"></textarea></div>
+            </div>
+            <button id="submit-btn" class="mt-8 w-full btn-primary bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-xl shadow-md">ส่งข้อมูล</button>
+            <div id="loading-spinner" class="hidden mt-4 text-center"><svg class="animate-spin h-5 w-5 text-sky-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><p class="text-sm text-slate-500">กำลังบันทึกข้อมูล...</p></div>
+        </div>
+
+        <!-- ===== Page 4: Thank You Screen ===== -->
+        <div id="thank-you-page" class="p-8 flex flex-col items-center justify-center min-h-screen text-center hidden">
+            <div class="w-24 h-24 mx-auto bg-green-100 rounded-full flex items-center justify-center mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-500"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <h1 class="text-3xl font-bold text-slate-900">ส่งข้อมูลสำเร็จ!</h1>
+            <p class="text-slate-600 mt-2">ขอขอบคุณสำหรับความคิดเห็นอันเป็นประโยชน์</p>
+            <button id="back-to-start-btn" class="mt-8 w-full btn-primary text-white font-bold py-3 px-4 rounded-xl shadow-md">กลับสู่หน้าแรก</button>
+        </div>
+        
+        <!-- ===== Page 5: Admin Login ===== -->
+        <div id="admin-login-page" class="p-8 flex flex-col items-center justify-center min-h-screen hidden">
+            <h2 class="text-2xl font-bold text-slate-900 mb-4">สำหรับผู้บริหาร</h2>
+            <p class="text-slate-500 mb-6">กรุณาใส่รหัสผ่านเพื่อดูแดชบอร์ด</p>
+            <input type="password" id="admin-password" class="w-full rounded-xl border-slate-300 shadow-sm p-3" placeholder="รหัสผ่าน">
+            <p id="admin-error" class="text-red-500 text-sm mt-2 hidden">รหัสผ่านไม่ถูกต้อง</p>
+            <button id="admin-login-btn" class="mt-4 w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-4 rounded-xl">เข้าสู่ระบบ</button>
+            <button id="admin-back-btn" class="mt-4 text-sm text-slate-500 hover:text-slate-700">กลับหน้าหลัก</button>
+        </div>
+
+        <!-- ===== Page 6: Admin Menu ===== -->
+        <div id="admin-menu-page" class="p-8 flex flex-col items-center justify-center min-h-screen hidden">
+            <h2 class="text-2xl font-bold text-slate-900 mb-8">เมนูผู้บริหาร</h2>
+            <div class="w-full space-y-4">
+                <button id="goto-manage-btn" class="w-full flex items-center justify-center text-left bg-white hover:bg-sky-50 border border-slate-200 text-slate-800 font-bold py-4 px-4 rounded-xl transition-transform hover:scale-105">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sky-500 mr-4"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+                    จัดการรายชื่อผู้ถูกประเมิน
+                </button>
+                <button id="goto-dashboard-btn" class="w-full flex items-center justify-center text-left bg-white hover:bg-green-50 border border-slate-200 text-slate-800 font-bold py-4 px-4 rounded-xl transition-transform hover:scale-105">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-500 mr-4"><path d="M2.05 10a8.1 8.1 0 0 1 15.18 0"></path><path d="M21.95 10A8.1 8.1 0 0 0 6.77 0"></path><path d="M6.77 24A8.1 8.1 0 0 0 21.95 14"></path><path d="M2.05 14A8.1 8.1 0 0 1 15.18 24"></path><path d="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z"></path></svg>
+                    ดูแดชบอร์ดสรุปผล
+                </button>
+            </div>
+            <button id="admin-menu-back-btn" class="mt-8 text-sm text-slate-500 hover:text-slate-700">กลับหน้าหลัก</button>
+        </div>
+
+        <!-- ===== Page 7: Manage Evaluatees ===== -->
+        <div id="manage-evaluatees-page" class="p-6 min-h-screen hidden">
+            <button class="text-sky-500 hover:text-sky-700 text-sm mb-4" id="back-to-admin-menu-btn">&larr; กลับไปเมนูผู้บริหาร</button>
+            <h2 class="text-2xl font-bold text-slate-900 mb-4">จัดการรายชื่อ</h2>
+            
+            <div class="card mb-6">
+                <h3 class="font-bold mb-2 text-slate-800">อัปโหลดรายชื่อจากไฟล์ CSV</h3>
+                <p class="text-sm text-slate-500 mb-3">ไฟล์ต้องมี 3 คอลัมน์: Name, Position, Department</p>
+                <a href="#" id="download-template-btn" class="text-sm text-sky-600 hover:underline mb-3 block">ดาวน์โหลดไฟล์ตัวอย่าง (.csv)</a>
+                <input type="file" id="csv-file-input" accept=".csv" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100"/>
+                <button id="upload-csv-btn" class="mt-3 w-full bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-xl">อัปโหลดและเพิ่มรายชื่อ</button>
+            </div>
+
+            <div class="card mb-6">
+                <h3 class="font-bold mb-2 text-slate-800">เพิ่มรายชื่อใหม่ (ทีละคน)</h3>
+                <div class="space-y-3">
+                    <input type="text" id="new-evaluatee-name" placeholder="ชื่อ-นามสกุล" class="w-full rounded-xl border-slate-300 shadow-sm p-3">
+                    <input type="text" id="new-evaluatee-position" placeholder="ตำแหน่ง" class="w-full rounded-xl border-slate-300 shadow-sm p-3">
+                    <input type="text" id="new-evaluatee-department" placeholder="แผนก" class="w-full rounded-xl border-slate-300 shadow-sm p-3">
+                    <button id="add-evaluatee-btn" class="w-full btn-primary text-white font-bold py-2 px-4 rounded-xl">เพิ่มรายชื่อ</button>
+                </div>
+            </div>
+            <h3 class="font-bold mb-2 text-slate-800">รายชื่อทั้งหมด</h3>
+            <div id="manage-list-container" class="space-y-3"></div>
+        </div>
+
+        <!-- ===== Page 8: Dashboard Screen ===== -->
+        <div id="dashboard-page" class="p-6 min-h-screen hidden">
+            <div class="flex justify-between items-start mb-4">
+                <h2 class="text-2xl font-bold text-slate-900">แดชบอร์ดสรุปผล</h2>
+                <button class="text-sky-500 hover:text-sky-700 text-sm ml-4" id="dashboard-back-to-menu-btn">กลับไปเมนู &rarr;</button>
+            </div>
+            <div class="card mb-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div>
+                        <label for="dashboard-department-filter" class="block text-sm font-medium text-slate-700">กรองตามแผนก:</label>
+                        <select id="dashboard-department-filter" class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"></select>
+                    </div>
+                    <div>
+                        <label for="dashboard-person-filter" class="block text-sm font-medium text-slate-700">กรองตามบุคคล:</label>
+                        <select id="dashboard-person-filter" class="mt-1 block w-full rounded-xl border-slate-300 shadow-sm"></select>
+                    </div>
+                </div>
+                 <div class="mt-4 pt-4 border-t border-slate-200">
+                    <button id="download-csv-btn" class="w-full flex items-center justify-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-4 rounded-xl text-sm transition-transform hover:scale-105">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        ดาวน์โหลด (.csv)
+                    </button>
+                </div>
+            </div>
+            <div id="dashboard-loading" class="text-center py-10"></div>
+            <div id="dashboard-content" class="hidden">
+                <div id="dashboard-summary" class="mb-6"></div>
+                
+                <!-- AI Insights Section -->
+                <div id="ai-insights-section" class="card mb-6 bg-sky-50 border-sky-200">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4">✨ วิเคราะห์ สรุปผล และคำแนะนำ</h3>
+                    <div id="ai-content">
+                        <p class="text-sm text-slate-600 mb-4">กดปุ่มแผนการปรับปรุงเพื่อการวิเคราะห์และสรุปผลคะแนนรวมถึงข้อคิดเห็นทั้งหมด เพื่อสร้างแผนการพัฒนาเบื้องต้น</p>
+                        <button id="get-ai-insights-btn" class="w-full flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 px-4 rounded-xl transition-transform hover:scale-105">
+                            <svg class="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2A10,10,0,0,0,2,12A10,10,0,0,0,12,22A10,10,0,0,0,22,12A10,10,0,0,0,12,2M15.71,6.29L17.12,7.71L13.83,11L17.12,14.29L15.71,15.71L12.41,12.41L9.12,15.71L7.71,14.29L11,11L7.71,7.71L9.12,6.29L12.41,9.59L15.71,6.29Z" /></svg>
+                            แผนการปรับปรุงและพัฒนา
+                        </button>
+                    </div>
+                    <div id="ai-loading" class="hidden text-center">
+                        <div class="gemini-loader mx-auto"></div>
+                        <p class="text-sm text-slate-600 mt-4">Gemini กำลังวิเคราะห์ข้อมูล... กรุณารอสักครู่</p>
+                    </div>
+                    <div id="ai-results" class="hidden space-y-4"></div>
+                </div>
+
+                <div id="dashboard-ratings" class="space-y-4"></div>
+                <div id="dashboard-comments" class="mt-8"></div>
+            </div>
+        </div>
+
+        <!-- Confirmation Modal -->
+        <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 hidden z-50">
+            <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-sm text-center">
+                <p id="modal-message" class="text-slate-800 text-lg mb-6">คุณแน่ใจหรือไม่?</p>
+                <div class="flex justify-center space-x-4">
+                    <button id="modal-cancel-btn" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2 px-8 rounded-xl">ยกเลิก</button>
+                    <button id="modal-confirm-btn" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-8 rounded-xl">ยืนยัน</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, serverTimestamp, query, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "AIza...", authDomain: "...", projectId: "..." };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'leadforward-app-default';
+
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (e) {
+            console.error("Firebase initialization failed:", e);
+            alert("ไม่สามารถเชื่อมต่อกับฐานข้อมูลได้ กรุณาลองใหม่อีกครั้ง");
+        }
+
+        let currentUserId = null;
+        let evaluationData = {};
+        let isAuthReady = false;
+        let selectedEvaluatee = null;
+        let allEvaluateesList = []; // Store all evaluatees for filtering
+
+        const questions = [
+            { id: 'vision_1', text_th: '1.1 สื่อสารเป้าหมายและทิศทางของทีมได้อย่างชัดเจน', text_en: 'Clearly communicates team goals and direction.' },
+            { id: 'vision_2', text_th: '1.2 สร้างแรงบันดาลใจให้ทีมเห็นภาพความสำเร็จร่วมกัน', text_en: 'Inspires the team with a shared vision of success.' },
+            { id: 'vision_3', text_th: '1.3 ตัดสินใจได้อย่างมีหลักการและทันท่วงที', text_en: 'Makes principled and timely decisions.' },
+            { id: 'comm_1', text_th: '2.1 รับฟังความคิดเห็นของทีมงานอย่างเปิดใจและให้เกียรติ', text_en: 'Listens to team members\' opinions with an open mind and respect.' },
+            { id: 'comm_2', text_th: '2.2 ให้ Feedback ที่สร้างสรรค์และเป็นประโยชน์ต่อการพัฒนา', text_en: 'Provides constructive and useful feedback for development.' },
+            { id: 'comm_3', text_th: '2.3 มีความโปร่งใสในการสื่อสารข้อมูลที่สำคัญกับทีม', text_en: 'Is transparent in communicating important information to the team.' },
+            { id: 'delegate_1', text_th: '3.1 มอบหมายงานได้เหมาะสมกับความสามารถของแต่ละคน', text_en: 'Delegates tasks appropriately according to individual abilities.' },
+            { id: 'delegate_2', text_th: '3.2 ให้อิสระและเชื่อมั่นในทีมในการทำงานให้สำเร็จ', text_en: 'Gives the team freedom and trusts them to complete their work.' },
+            { id: 'delegate_3', text_th: '3.3 สนับสนุนและให้ทรัพยากรที่จำเป็นอย่างเพียงพอ', text_en: 'Provides adequate support and necessary resources.' },
+            { id: 'dev_1', text_th: '4.1 ส่งเสริมและเปิดโอกาสให้ทีมงานได้เรียนรู้และพัฒนาทักษะใหม่ๆ', text_en: 'Encourages and provides opportunities for the team to learn and develop new skills.' },
+            { id: 'dev_2', text_th: '4.2 ชื่นชมและให้การยอมรับเมื่อทีมงานทำผลงานได้ดี', text_en: 'Appreciates and recognizes good performance from team members.' },
+            { id: 'dev_3', text_th: '4.3 ช่วยเหลือและให้คำแนะนำ (Coaching) เมื่อทีมพบปัญหา', text_en: 'Helps and provides coaching when the team encounters problems.' },
+            { id: 'eq_1', text_th: '5.1 สามารถจัดการกับความกดดันและสถานการณ์ที่ตึงเครียดได้ดี', text_en: 'Manages pressure and stressful situations well.' },
+            { id: 'eq_2', text_th: '5.2 เข้าใจและใส่ใจความรู้สึกของทีมงาน (Empathy)', text_en: 'Understands and is considerate of team members\' feelings (Empathy).' },
+            { id: 'eq_3', text_th: '5.3 ปฏิบัติต่อสมาชิกในทีมทุกคนอย่างเท่าเทียมและเป็นธรรม', text_en: 'Treats all team members equally and fairly.' },
+        ];
+
+        const categories = [
+            { title_th: 'ส่วนที่ 1: วิสัยทัศน์และการนำทัพ', title_en: 'Vision & Strategy', questionIds: ['vision_1', 'vision_2', 'vision_3'] },
+            { title_th: 'ส่วนที่ 2: การสื่อสารและการรับฟัง', title_en: 'Communication & Listening', questionIds: ['comm_1', 'comm_2', 'comm_3'] },
+            { title_th: 'ส่วนที่ 3: การมอบหมายงานและเสริมสร้างพลัง', title_en: 'Delegation & Empowerment', questionIds: ['delegate_1', 'delegate_2', 'delegate_3'] },
+            { title_th: 'ส่วนที่ 4: การพัฒนาและส่งเสริมทีม', title_en: 'Team Development & Coaching', questionIds: ['dev_1', 'dev_2', 'dev_3'] },
+            { title_th: 'ส่วนที่ 5: ความฉลาดทางอารมณ์และความเป็นธรรม', title_en: 'Emotional Intelligence & Fairness', questionIds: ['eq_1', 'eq_2', 'eq_3'] }
+        ];
+        
+        const pages = {
+            welcome: document.getElementById('welcome-page'),
+            assessment: document.getElementById('assessment-page'),
+            openEnded: document.getElementById('open-ended-page'),
+            thankYou: document.getElementById('thank-you-page'),
+            adminLogin: document.getElementById('admin-login-page'),
+            adminMenu: document.getElementById('admin-menu-page'),
+            manageEvaluatees: document.getElementById('manage-evaluatees-page'),
+            dashboard: document.getElementById('dashboard-page')
+        };
+
+        let authInitialized = false;
+        let resolveAuthReady;
+        const authReadyPromise = new Promise(resolve => {
+            resolveAuthReady = resolve;
+        });
+
+        function showPage(pageId) {
+            Object.values(pages).forEach(page => page.classList.add('hidden'));
+            if (pages[pageId]) pages[pageId].classList.remove('hidden');
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUserId = user.uid;
+                isAuthReady = true;
+                if (!authInitialized) {
+                    authInitialized = true;
+                    resolveAuthReady();
+                }
+                console.log("User authenticated with UID:", currentUserId);
+            } else {
+                isAuthReady = false;
+                currentUserId = null;
+            }
+        });
+
+        async function handleSignIn() {
+            if (auth.currentUser) {
+                if (!authInitialized) {
+                    authInitialized = true;
+                    resolveAuthReady();
+                }
+                return;
+            };
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                document.getElementById('auth-loading').innerHTML = '<p class="text-red-500">เกิดข้อผิดพลาดในการเชื่อมต่อ</p>';
+            }
+        }
+
+        async function loadAndDisplayEvaluatees() {
+            await authReadyPromise;
+            if (!db) return;
+            const authLoading = document.getElementById('auth-loading');
+            authLoading.classList.remove('hidden');
+
+            try {
+                const collectionPath = `artifacts/${appId}/public/data/evaluatees`;
+                const querySnapshot = await getDocs(collection(db, collectionPath));
+                allEvaluateesList = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                populateDepartmentFilter();
+                renderFilteredEvaluatees();
+
+            } catch (error) {
+                console.error("Error loading evaluatees: ", error);
+                document.getElementById('evaluatee-list-container').innerHTML = '<p class="text-center text-red-500">ไม่สามารถโหลดรายชื่อได้</p>';
+            } finally {
+                authLoading.classList.add('hidden');
+            }
+        }
+
+        function populateDepartmentFilter() {
+            const departments = [...new Set(allEvaluateesList.map(e => e.department).filter(d => d))];
+            const filter = document.getElementById('department-filter');
+            filter.innerHTML = '<option value="all">ทุกแผนก</option>';
+            departments.sort().forEach(dept => {
+                filter.innerHTML += `<option value="${dept}">${dept}</option>`;
+            });
+            filter.onchange = renderFilteredEvaluatees;
+        }
+
+        function renderFilteredEvaluatees() {
+            const listContainer = document.getElementById('evaluatee-list-container');
+            const filter = document.getElementById('department-filter');
+            const selectedDept = filter.value;
+
+            const filteredList = selectedDept === 'all' 
+                ? allEvaluateesList 
+                : allEvaluateesList.filter(e => e.department === selectedDept);
+            
+            filteredList.sort((a, b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
+            
+            listContainer.innerHTML = '';
+            if (filteredList.length === 0) {
+                listContainer.innerHTML = '<p class="text-center text-slate-500">ไม่พบรายชื่อในแผนกนี้</p>';
+            } else {
+                filteredList.forEach((evaluateeData) => {
+                    const button = document.createElement('button');
+                    button.className = 'w-full bg-white hover:bg-sky-50 border border-slate-200 text-slate-800 font-bold p-4 rounded-xl text-left shadow-sm transition-transform hover:scale-105';
+                    button.innerHTML = `
+                        <span class="block text-lg">${evaluateeData.name}</span>
+                        <span class="block text-sm font-normal text-slate-500">${evaluateeData.position}</span>
+                    `;
+                    button.onclick = () => {
+                        selectedEvaluatee = { id: evaluateeData.id, name: evaluateeData.name };
+                        document.getElementById('evaluating-name').textContent = selectedEvaluatee.name;
+                        renderQuestions();
+                        showPage('assessment');
+                    };
+                    listContainer.appendChild(button);
+                });
+            }
+        }
+        
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = '';
+            questions.forEach((q) => {
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="card">
+                        <p class="font-medium text-slate-800 mb-1">${q.text_th}</p>
+                        <p class="text-sm text-slate-500 mb-4">${q.text_en}</p>
+                        <div class="flex justify-around items-center">
+                            ${[1, 2, 3, 4, 5].map(val => `
+                                <label class="rating-label">
+                                    <input type="radio" name="${q.id}" value="${val}" class="rating-input" required>
+                                    <span>${val}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `);
+            });
+            updateProgress();
+            container.addEventListener('change', updateProgress);
+        }
+
+        function updateProgress() {
+            const total = questions.length;
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            document.getElementById('progress-indicator').textContent = `${answered} / ${total}`;
+        }
+        
+        document.getElementById('next-to-comments-btn').addEventListener('click', () => {
+            if (document.querySelectorAll('input[type="radio"]:checked').length < questions.length) {
+                alert('กรุณาตอบคำถามให้ครบทุกข้อ');
+                return;
+            }
+            questions.forEach(q => {
+                evaluationData[q.id] = parseInt(document.querySelector(`input[name="${q.id}"]:checked`).value, 10);
+            });
+            showPage('openEnded');
+        });
+
+        document.getElementById('submit-btn').addEventListener('click', async () => {
+            await authReadyPromise;
+            if (!isAuthReady || !db) {
+                alert("การเชื่อมต่อยังไม่พร้อม กรุณาลองอีกครั้ง");
+                return;
+            }
+            const spinner = document.getElementById('loading-spinner');
+            spinner.classList.remove('hidden');
+            document.getElementById('submit-btn').disabled = true;
+
+            evaluationData.evaluateeId = selectedEvaluatee.id;
+            evaluationData.evaluateeName = selectedEvaluatee.name;
+            evaluationData.strength_comment = document.getElementById('strength_comment').value.trim();
+            evaluationData.improvement_comment = document.getElementById('improvement_comment').value.trim();
+            evaluationData.general_comment = document.getElementById('general_comment').value.trim();
+            evaluationData.timestamp = serverTimestamp();
+            
+            try {
+                const collectionPath = `artifacts/${appId}/public/data/leadership_evaluations`;
+                await addDoc(collection(db, collectionPath), evaluationData);
+                resetForm();
+                showPage('thankYou');
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+            } finally {
+                spinner.classList.add('hidden');
+                document.getElementById('submit-btn').disabled = false;
+            }
+        });
+
+        function resetForm() {
+            evaluationData = {};
+            selectedEvaluatee = null;
+            document.querySelectorAll('form, div').forEach(el => el.reset ? el.reset() : null);
+            document.querySelectorAll('textarea').forEach(el => el.value = '');
+            document.querySelectorAll('input[type="radio"]').forEach(el => el.checked = false);
+        }
+        
+        // --- Admin Section ---
+        document.getElementById('view-dashboard-btn').addEventListener('click', () => showPage('adminLogin'));
+        document.getElementById('admin-login-btn').addEventListener('click', () => {
+            if (document.getElementById('admin-password').value === 'lead2025') {
+                document.getElementById('admin-error').classList.add('hidden');
+                showPage('adminMenu');
+            } else {
+                document.getElementById('admin-error').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('goto-manage-btn').addEventListener('click', () => {
+            loadManageEvaluateesPage();
+            showPage('manageEvaluatees');
+        });
+        document.getElementById('goto-dashboard-btn').addEventListener('click', () => {
+            loadDashboard();
+            showPage('dashboard');
+        });
+
+        async function loadManageEvaluateesPage() {
+            await authReadyPromise;
+            const listContainer = document.getElementById('manage-list-container');
+            listContainer.innerHTML = '<p>กำลังโหลด...</p>';
+            const collectionPath = `artifacts/${appId}/public/data/evaluatees`;
+            const querySnapshot = await getDocs(collection(db, collectionPath));
+            const evaluatees = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            
+            evaluatees.sort((a, b) => (b.timestamp?.toMillis() || 0) - (a.timestamp?.toMillis() || 0));
+
+            listContainer.innerHTML = '';
+            evaluatees.forEach(docData => {
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between bg-white p-4 rounded-xl border';
+                div.innerHTML = `
+                    <div>
+                        <p class="font-medium">${docData.name}</p>
+                        <p class="text-sm text-slate-500">${docData.position} - ${docData.department || 'N/A'}</p>
+                    </div>
+                    <button data-id="${docData.id}" class="delete-btn text-red-400 hover:text-red-600 p-2 rounded-full hover:bg-red-100 transition">&times;</button>
+                `;
+                listContainer.appendChild(div);
+            });
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.onclick = (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    showConfirmModal('คุณแน่ใจหรือไม่ว่าต้องการลบรายชื่อนี้?', async () => {
+                        await deleteDoc(doc(db, collectionPath, id));
+                        loadManageEvaluateesPage();
+                    });
+                };
+            });
+        }
+
+        async function addEvaluatee() {
+            await authReadyPromise;
+            const name = document.getElementById('new-evaluatee-name').value.trim();
+            const position = document.getElementById('new-evaluatee-position').value.trim();
+            const department = document.getElementById('new-evaluatee-department').value.trim();
+            if (!name || !position || !department) {
+                alert('กรุณากรอกข้อมูลให้ครบทุกช่อง (ชื่อ, ตำแหน่ง, แผนก)');
+                return;
+            }
+            const collectionPath = `artifacts/${appId}/public/data/evaluatees`;
+            await addDoc(collection(db, collectionPath), { name, position, department, timestamp: serverTimestamp() });
+            document.getElementById('new-evaluatee-name').value = '';
+            document.getElementById('new-evaluatee-position').value = '';
+            document.getElementById('new-evaluatee-department').value = '';
+            loadManageEvaluateesPage();
+        }
+
+        let allEvaluationsData = [];
+        let allEvaluateesData = [];
+
+        async function loadDashboard() {
+            await authReadyPromise;
+            const loading = document.getElementById('dashboard-loading');
+            loading.innerHTML = '<p>กำลังโหลดข้อมูล...</p>';
+            loading.classList.remove('hidden');
+            document.getElementById('dashboard-content').classList.add('hidden');
+
+            try {
+                const evalPath = `artifacts/${appId}/public/data/leadership_evaluations`;
+                const evalSnapshot = await getDocs(collection(db, evalPath));
+                allEvaluationsData = evalSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                const personPath = `artifacts/${appId}/public/data/evaluatees`;
+                const personSnapshot = await getDocs(collection(db, personPath));
+                allEvaluateesData = personSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                populateDashboardFilters();
+                renderDashboard();
+            } catch (e) {
+                console.error("Error loading dashboard data:", e);
+                loading.innerHTML = '<p class="text-red-500">ไม่สามารถโหลดข้อมูลได้</p>';
+            } finally {
+                loading.classList.add('hidden');
+                document.getElementById('dashboard-content').classList.remove('hidden');
+            }
+        }
+        
+        function populateDashboardFilters() {
+            const deptFilter = document.getElementById('dashboard-department-filter');
+            const personFilter = document.getElementById('dashboard-person-filter');
+            
+            const departments = [...new Set(allEvaluateesData.map(e => e.department).filter(d => d))];
+            deptFilter.innerHTML = '<option value="all">ทุกแผนก</option>';
+            departments.sort().forEach(dept => {
+                deptFilter.innerHTML += `<option value="${dept}">${dept}</option>`;
+            });
+
+            const updatePersonFilter = () => {
+                const selectedDept = deptFilter.value;
+                const peopleInDept = selectedDept === 'all'
+                    ? allEvaluateesData
+                    : allEvaluateesData.filter(p => p.department === selectedDept);
+
+                personFilter.innerHTML = '<option value="all">ทุกคน</option>';
+                peopleInDept.forEach(person => {
+                    personFilter.innerHTML += `<option value="${person.id}">${person.name}</option>`;
+                });
+                renderDashboard();
+            };
+
+            deptFilter.onchange = updatePersonFilter;
+            personFilter.onchange = renderDashboard;
+            updatePersonFilter(); // Initial population
+        }
+
+        function getScoreIcon(score) {
+            if (score === 'N/A') return { icon: '', color: 'text-slate-400' };
+            const s = parseFloat(score);
+            if (s >= 4.5) return { icon: '😄', color: 'text-green-500' };
+            if (s >= 4.0) return { icon: '😊', color: 'text-emerald-500' };
+            if (s >= 3.0) return { icon: '🙂', color: 'text-sky-500' };
+            if (s >= 2.0) return { icon: '😐', color: 'text-amber-500' };
+            return { icon: '😫', color: 'text-red-500' };
+        }
+
+        function renderDashboard() {
+            // Reset AI section whenever filters change
+            document.getElementById('ai-content').classList.remove('hidden');
+            document.getElementById('ai-loading').classList.add('hidden');
+            document.getElementById('ai-results').classList.add('hidden');
+            document.getElementById('ai-results').innerHTML = '';
+
+            const deptFilter = document.getElementById('dashboard-department-filter').value;
+            const personFilter = document.getElementById('dashboard-person-filter').value;
+
+            let filteredByDept = allEvaluationsData;
+            if(deptFilter !== 'all') {
+                const peopleInDeptIds = allEvaluateesData.filter(p => p.department === deptFilter).map(p => p.id);
+                filteredByDept = allEvaluationsData.filter(e => peopleInDeptIds.includes(e.evaluateeId));
+            }
+
+            const finalFilteredData = personFilter === 'all'
+                ? filteredByDept
+                : filteredByDept.filter(d => d.evaluateeId === personFilter);
+
+            const summaryContainer = document.getElementById('dashboard-summary');
+            const ratingsContainer = document.getElementById('dashboard-ratings');
+            const commentsContainer = document.getElementById('dashboard-comments');
+
+            if (finalFilteredData.length === 0) {
+                summaryContainer.innerHTML = `<div class="card text-center"><p class="text-lg text-slate-600">จำนวนผู้ประเมิน</p><p class="text-6xl font-bold text-sky-600">0</p></div>`;
+                ratingsContainer.innerHTML = '<p class="text-center text-slate-500 mt-8">ไม่พบข้อมูลการประเมินตามที่เลือก</p>';
+                commentsContainer.innerHTML = '';
+                document.getElementById('ai-insights-section').classList.add('hidden');
+                return;
+            }
+            
+            document.getElementById('ai-insights-section').classList.remove('hidden');
+            const allScores = [];
+            finalFilteredData.forEach(data => {
+                questions.forEach(q => {
+                    if(data[q.id]) allScores.push(data[q.id]);
+                });
+            });
+            const overallScore = allScores.length > 0 ? (allScores.reduce((a,b) => a+b, 0) / allScores.length).toFixed(2) : 'N/A';
+            const overallIcon = getScoreIcon(overallScore);
+
+            summaryContainer.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="card text-center">
+                        <p class="text-lg text-slate-600">จำนวนผู้ประเมิน</p>
+                        <p class="text-6xl font-bold text-sky-600">${finalFilteredData.length}</p>
+                    </div>
+                    <div class="card text-center">
+                        <p class="text-lg text-slate-600">คะแนนภาพรวม</p>
+                        <p class="text-6xl font-bold ${overallIcon.color}">${overallScore} <span class="text-4xl">${overallIcon.icon}</span></p>
+                    </div>
+                </div>
+            `;
+            
+            ratingsContainer.innerHTML = ''; 
+            
+            categories.forEach(category => {
+                const categoryScores = [];
+                const questionAverages = {};
+                
+                category.questionIds.forEach(qId => {
+                    const scoresForQuestion = finalFilteredData.map(d => d[qId]).filter(s => s);
+                    if (scoresForQuestion.length > 0) {
+                        categoryScores.push(...scoresForQuestion);
+                        const avg = (scoresForQuestion.reduce((a, b) => a + b, 0) / scoresForQuestion.length);
+                        questionAverages[qId] = avg.toFixed(2);
+                    }
+                });
+
+                const categoryAvg = categoryScores.length > 0 ? (categoryScores.reduce((a, b) => a + b, 0) / categoryScores.length).toFixed(2) : 'N/A';
+                const categoryIcon = getScoreIcon(categoryAvg);
+
+                let categoryHtml = `
+                    <div class="card">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-800">${category.title_th}</h3>
+                                <p class="text-sm text-slate-500">${category.title_en}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-3xl font-bold ${categoryIcon.color}">${categoryAvg}</span>
+                                <span class="text-2xl">${categoryIcon.icon}</span>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                `;
+
+                category.questionIds.forEach(qId => {
+                    const question = questions.find(q => q.id === qId);
+                    const avg = questionAverages[qId] || 'N/A';
+                    const percentage = (avg !== 'N/A' ? (parseFloat(avg) / 5 * 100) : 0).toFixed(0);
+                    categoryHtml += `
+                        <div class="border-t border-slate-100 pt-3">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-sm font-medium text-slate-600">${question.text_th}<br><span class="text-xs text-slate-400 font-normal">${question.text_en}</span></span>
+                                <span class="text-sm font-semibold text-slate-700">${avg}</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div class="bg-sky-500 h-2 rounded-full" style="width: ${percentage}%"></div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                categoryHtml += '</div></div>';
+                ratingsContainer.innerHTML += categoryHtml;
+            });
+
+            const renderCommentSection = (title, field, color) => {
+                const comments = finalFilteredData.map(d => d[field]).filter(c => c);
+                let html = `<div class="mb-6"><h4 class="text-xl font-bold mb-4 text-slate-800">${title} (${comments.length})</h4>`;
+                if (comments.length > 0) {
+                    html += '<div class="space-y-3">' + comments.map(c => `<div class="bg-${color}-50 border-l-4 border-${color}-400 text-${color}-800 text-sm p-4 rounded-r-lg">“${c}”</div>`).join('') + '</div>';
+                } else {
+                    html += '<p class="text-sm text-slate-400 italic">ไม่มีความคิดเห็น</p>';
+                }
+                return html + '</div>';
+            };
+            commentsContainer.innerHTML = '<h3 class="text-2xl font-bold mt-10 mb-6">ความคิดเห็นเพิ่มเติม</h3>' +
+                renderCommentSection('จุดแข็ง / สิ่งที่น่าชื่นชม', 'strength_comment', 'green') +
+                renderCommentSection('สิ่งที่ควรปรับปรุง / พัฒนา', 'improvement_comment', 'amber') +
+                renderCommentSection('ข้อเสนอแนะอื่นๆ', 'general_comment', 'sky');
+        }
+        
+        function downloadCSV() {
+            if (allEvaluationsData.length === 0) {
+                alert("ไม่มีข้อมูลให้ดาวน์โหลด");
+                return;
+            }
+
+            const headers = [
+                'ผู้ถูกประเมิน',
+                'ตำแหน่ง',
+                'แผนก',
+                'วันที่ประเมิน',
+                ...questions.map(q => `"${q.text_th} (${q.text_en})"`),
+                'จุดแข็ง / สิ่งที่น่าชื่นชม',
+                'สิ่งที่ควรปรับปรุง / พัฒนา',
+                'ข้อเสนอแนะอื่นๆ'
+            ];
+
+            const rows = allEvaluationsData.map(evaluation => {
+                const evaluateeInfo = allEvaluateesData.find(e => e.id === evaluation.evaluateeId) || { name: 'ไม่พบชื่อ', position: 'N/A', department: 'N/A' };
+                const timestamp = evaluation.timestamp ? new Date(evaluation.timestamp.seconds * 1000).toLocaleString('th-TH') : 'N/A';
+                
+                const rowData = [
+                    evaluateeInfo.name,
+                    evaluateeInfo.position,
+                    evaluateeInfo.department,
+                    timestamp,
+                    ...questions.map(q => evaluation[q.id] || ''),
+                    evaluation.strength_comment || '',
+                    evaluation.improvement_comment || '',
+                    evaluation.general_comment || ''
+                ];
+                
+                return rowData.map(field => {
+                    const strField = String(field);
+                    return `"${strField.replace(/"/g, '""')}"`;
+                }).join(',');
+            });
+
+            const csvContent = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute("href", url);
+                link.setAttribute("download", `MakroCDC_LeadForward_Export_${new Date().toISOString().slice(0,10)}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+        
+        document.getElementById('download-template-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            const csvContent = "Name,Position,Department\nตัวอย่าง ชื่อ,ตัวอย่าง ตำแหน่ง,ตัวอย่าง แผนก";
+            const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", `template.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        async function uploadCsv(e) {
+            await authReadyPromise;
+            const fileInput = document.getElementById('csv-file-input');
+            if (fileInput.files.length === 0) {
+                alert('กรุณาเลือกไฟล์ CSV ก่อนครับ');
+                return;
+            }
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+            
+            e.target.disabled = true;
+            e.target.textContent = 'กำลังอัปโหลด...';
+
+            reader.onload = async (event) => {
+                const text = event.target.result;
+                const rows = text.split('\n').slice(1); // Skip header
+                const batch = writeBatch(db);
+                const collectionPath = `artifacts/${appId}/public/data/evaluatees`;
+                
+                rows.forEach(row => {
+                    if (row.trim() === '') return;
+                    const columns = row.split(',');
+                    const name = columns[0]?.trim();
+                    const position = columns[1]?.trim();
+                    const department = columns[2]?.trim();
+
+                    if(name && position && department) {
+                        const newDocRef = doc(collection(db, collectionPath));
+                        batch.set(newDocRef, { name, position, department, timestamp: serverTimestamp() });
+                    }
+                });
+
+                try {
+                    await batch.commit();
+                    alert(`เพิ่มข้อมูล ${rows.length} รายการสำเร็จ!`);
+                    fileInput.value = ''; // Clear file input
+                    loadManageEvaluateesPage();
+                } catch (err) {
+                    console.error("Error uploading batch: ", err);
+                    alert('เกิดข้อผิดพลาดในการอัปโหลดข้อมูล');
+                } finally {
+                    e.target.disabled = false;
+                    e.target.textContent = 'อัปโหลดและเพิ่มรายชื่อ';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- Modal Logic ---
+        const confirmModal = document.getElementById('confirm-modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCancelBtn = document.getElementById('modal-cancel-btn');
+        const modalConfirmBtn = document.getElementById('modal-confirm-btn');
+
+        function showConfirmModal(message, onConfirm) {
+            modalMessage.textContent = message;
+
+            const newConfirmBtn = modalConfirmBtn.cloneNode(true);
+            modalConfirmBtn.parentNode.replaceChild(newConfirmBtn, modalConfirmBtn);
+            
+            const newCancelBtn = modalCancelBtn.cloneNode(true);
+            modalCancelBtn.parentNode.replaceChild(newCancelBtn, modalCancelBtn);
+
+            newConfirmBtn.addEventListener('click', () => {
+                onConfirm();
+                confirmModal.classList.add('hidden');
+            });
+
+            newCancelBtn.addEventListener('click', () => {
+                confirmModal.classList.add('hidden');
+            });
+
+            confirmModal.classList.remove('hidden');
+        }
+        
+        // --- Gemini AI Insights ---
+        document.getElementById('get-ai-insights-btn').addEventListener('click', async () => {
+            document.getElementById('ai-content').classList.add('hidden');
+            document.getElementById('ai-loading').classList.remove('hidden');
+            document.getElementById('ai-results').classList.add('hidden');
+
+            const deptFilter = document.getElementById('dashboard-department-filter').value;
+            const personFilter = document.getElementById('dashboard-person-filter').value;
+
+            let filteredByDept = allEvaluationsData;
+            if(deptFilter !== 'all') {
+                const peopleInDeptIds = allEvaluateesData.filter(p => p.department === deptFilter).map(p => p.id);
+                filteredByDept = allEvaluationsData.filter(e => peopleInDeptIds.includes(e.evaluateeId));
+            }
+
+            const finalFilteredData = personFilter === 'all'
+                ? filteredByDept
+                : filteredByDept.filter(d => d.evaluateeId === personFilter);
+            
+            const strengths = finalFilteredData.map(d => d.strength_comment).filter(c => c);
+            const improvements = finalFilteredData.map(d => d.improvement_comment).filter(c => c);
+            const general = finalFilteredData.map(d => d.general_comment).filter(c => c);
+
+            let scoresText = "คะแนนเฉลี่ยในแต่ละหมวด (เต็ม 5):\n";
+            categories.forEach(category => {
+                const categoryScores = [];
+                category.questionIds.forEach(qId => {
+                    const scoresForQuestion = finalFilteredData.map(d => d[qId]).filter(s => s);
+                    if (scoresForQuestion.length > 0) categoryScores.push(...scoresForQuestion);
+                });
+                const categoryAvg = categoryScores.length > 0 ? (categoryScores.reduce((a, b) => a + b, 0) / categoryScores.length).toFixed(2) : 'N/A';
+                scoresText += `- ${category.title_th}: ${categoryAvg}\n`;
+            });
+
+            const prompt = `
+                You are an expert HR and leadership development coach. You are analyzing anonymous feedback for a leader or a department.
+                Based on the following data, provide a response in Thai with the following JSON structure: {"summary": {"strengths": [], "developments": []}, "development_plan": []}
+
+                Data:
+                ${scoresText}
+
+                Anonymous comments:
+                Strengths mentioned: ${JSON.stringify(strengths)}
+                Areas for improvement mentioned: ${JSON.stringify(improvements)}
+                Other suggestions: ${JSON.stringify(general)}
+
+                Instructions for JSON output:
+                1.  In the 'summary.strengths' array, provide a list of 2-3 key strength themes based on high scores and positive comments.
+                2.  In the 'summary.developments' array, provide a list of 2-3 key development area themes based on low scores and improvement comments.
+                3.  In the 'development_plan' array, provide a list of 3-4 concrete, actionable development plan items. These should be practical actions like "จัดให้มีการประชุมทีมรายสัปดาห์เพื่อสื่อสารเป้าหมายให้ชัดเจน" or "เข้าอบรมหลักสูตรการให้ Feedback อย่างสร้างสรรค์". The plan should directly address the development areas identified.
+            `;
+
+            try {
+                let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { 
+                    contents: chatHistory,
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                    }
+                };
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    let text = result.candidates[0].content.parts[0].text;
+                    
+                    if (text.includes('```')) {
+                        const jsonRegex = /```json\s*([\s\S]*?)\s*```/;
+                        const match = text.match(jsonRegex);
+                        if (match && match[1]) {
+                            text = match[1];
+                        }
+                    }
+
+                    const parsedJson = JSON.parse(text);
+                    
+                    let resultsHtml = '<div><h4 class="text-lg font-bold text-slate-800 mb-2">สรุปภาพรวม</h4>';
+                    resultsHtml += '<p class="font-semibold text-green-600">จุดแข็งหลัก:</p><ul class="list-disc list-inside text-sm mb-3">';
+                    parsedJson.summary.strengths.forEach(item => { resultsHtml += `<li>${item}</li>`; });
+                    resultsHtml += '</ul>';
+                    
+                    resultsHtml += '<p class="font-semibold text-amber-600">ประเด็นที่ควรพัฒนา:</p><ul class="list-disc list-inside text-sm">';
+                    parsedJson.summary.developments.forEach(item => { resultsHtml += `<li>${item}</li>`; });
+                    resultsHtml += '</ul></div>';
+
+                    resultsHtml += '<div class="mt-4"><h4 class="text-lg font-bold text-slate-800 mb-2">แผนการปรับปรุงและพัฒนา</h4><ul class="list-decimal list-inside text-sm space-y-1">';
+                    parsedJson.development_plan.forEach(item => { resultsHtml += `<li>${item}</li>`; });
+                    resultsHtml += '</ul></div>';
+
+                    document.getElementById('ai-results').innerHTML = resultsHtml;
+                    document.getElementById('ai-results').classList.remove('hidden');
+                } else {
+                    throw new Error("No content in API response.");
+                }
+
+            } catch (error) {
+                console.error("Error with Gemini API:", error);
+                document.getElementById('ai-results').innerHTML = `<p class="text-red-500">เกิดข้อผิดพลาดในการวิเคราะห์ข้อมูล กรุณาลองอีกครั้ง</p>`;
+                document.getElementById('ai-results').classList.remove('hidden');
+            } finally {
+                document.getElementById('ai-loading').classList.add('hidden');
+                document.getElementById('ai-content').classList.remove('hidden');
+            }
+        });
+        
+        document.getElementById('download-csv-btn').addEventListener('click', downloadCSV);
+
+        // --- Navigation Buttons ---
+        document.getElementById('back-to-welcome-btn').addEventListener('click', () => showPage('welcome'));
+        document.getElementById('back-to-start-btn').addEventListener('click', () => showPage('welcome'));
+        document.getElementById('admin-back-btn').addEventListener('click', () => showPage('welcome'));
+        document.getElementById('admin-menu-back-btn').addEventListener('click', () => showPage('welcome'));
+        document.getElementById('back-to-admin-menu-btn').addEventListener('click', () => showPage('adminMenu'));
+        document.getElementById('dashboard-back-to-menu-btn').addEventListener('click', () => showPage('adminMenu'));
+
+        // --- Initial Load ---
+        handleSignIn().then(() => {
+            showPage('welcome');
+            loadAndDisplayEvaluatees();
+            document.getElementById('add-evaluatee-btn').addEventListener('click', addEvaluatee);
+            document.getElementById('upload-csv-btn').addEventListener('click', uploadCsv);
+        });
+
+    </script>
+</body>
+</html>
